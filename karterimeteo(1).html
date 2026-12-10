@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="el">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>KarteriMeteo | Ο καιρός στο Καρτέρι</title>
+<meta name="description" content="Πρόγνωση καιρού για το Καρτέρι Καστανιάς Κορινθίας.">
+<style>
+:root{color-scheme:dark;--bg:#081522;--panel:#102438;--muted:#a9bdcc;--line:#244158;--accent:#65d5e8}
+*{box-sizing:border-box}body{margin:0;font-family:system-ui,-apple-system,Segoe UI,sans-serif;background:linear-gradient(145deg,#071521,#102b40);color:#f4f8fb}
+header{padding:30px 18px 22px;text-align:center;background:linear-gradient(120deg,#0b3047,#14536a)}
+header h1{margin:0;font-size:clamp(2rem,7vw,3rem);letter-spacing:.03em}header p{margin:8px 0 0;color:#d2e8f1}
+main{max-width:1000px;margin:auto;padding:18px}.updated{color:var(--muted);font-size:.9rem;text-align:center;margin:8px 0 18px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:12px}
+.card{background:rgba(16,36,56,.94);border:1px solid var(--line);border-radius:16px;padding:16px}
+.big{grid-column:span 2}.label{color:var(--muted);font-size:.9rem}.value{font-size:1.8rem;font-weight:700;margin-top:5px}
+h2{font-size:1.25rem;margin:26px 0 12px}.days{display:grid;grid-template-columns:repeat(auto-fit,minmax(125px,1fr));gap:10px}
+.day{text-align:center}.icon{font-size:1.8rem}.small{font-size:.88rem;color:var(--muted)}
+table{width:100%;border-collapse:collapse;font-size:.92rem}td,th{padding:10px 7px;border-bottom:1px solid var(--line);text-align:left}th{color:var(--muted)}
+.notice{padding:12px 14px;border-radius:12px;background:#16394a;border:1px solid #286078;color:#d9f5fc;margin-top:14px}
+footer{text-align:center;color:var(--muted);font-size:.8rem;padding:25px 10px}
+@media(max-width:480px){.big{grid-column:span 1}}
+</style>
+</head>
+<body>
+<header><h1>KarteriMeteo</h1><p>Ο καιρός στο Καρτέρι Καστανιάς Κορινθίας</p></header>
+<main>
+<div class="updated" id="updated">Φόρτωση μετεωρολογικών δεδομένων…</div>
+<section class="grid" aria-label="Τρέχουσες συνθήκες">
+<div class="card big"><div class="label">Τρέχουσα κατάσταση</div><div class="value" id="condition">—</div><div class="small" id="feels">Αίσθηση: —</div></div>
+<div class="card"><div class="label">Θερμοκρασία</div><div class="value" id="temp">—</div></div>
+<div class="card"><div class="label">Υγρασία</div><div class="value" id="humidity">—</div></div>
+<div class="card"><div class="label">Άνεμος</div><div class="value" id="wind">—</div><div class="small" id="gust">Ριπές: —</div></div>
+<div class="card"><div class="label">Πιθανότητα βροχής</div><div class="value" id="rain">—</div></div>
+</section>
+<div class="notice" id="alerts">Οι προειδοποιήσεις θα εμφανιστούν εδώ όταν εντοπίζονται έντονα φαινόμενα.</div>
+<h2>Πρόγνωση 7 ημερών</h2><section class="days" id="days"></section>
+<h2>Ωριαία πρόγνωση επόμενων ωρών</h2>
+<div class="card" style="overflow-x:auto"><table><thead><tr><th>Ώρα</th><th>Καιρός</th><th>Θερμ.</th><th>Βροχή</th><th>Άνεμος</th></tr></thead><tbody id="hours"></tbody></table></div>
+</main>
+<footer>Τα δεδομένα παρέχονται από το Open-Meteo. Πρόκειται για προγνωστικά δεδομένα και όχι για μετρήσεις ιδιωτικού μετεωρολογικού σταθμού.</footer>
+<script>
+const LAT=37.8451, LON=22.4080;
+const weatherText={0:"Αίθριος",1:"Κυρίως αίθριος",2:"Λίγες νεφώσεις",3:"Συννεφιά",45:"Ομίχλη",48:"Παγωμένη ομίχλη",51:"Ασθενές ψιλόβροχο",53:"Ψιλόβροχο",55:"Έντονο ψιλόβροχο",61:"Ασθενής βροχή",63:"Βροχή",65:"Ισχυρή βροχή",71:"Ασθενές χιόνι",73:"Χιονόπτωση",75:"Ισχυρή χιονόπτωση",80:"Μπόρες",81:"Ισχυρές μπόρες",82:"Έντονες μπόρες",95:"Καταιγίδα",96:"Καταιγίδα με χαλάζι",99:"Ισχυρή καταιγίδα με χαλάζι"};
+const icons={0:"☀️",1:"🌤️",2:"⛅",3:"☁️",45:"🌫️",48:"🌫️",51:"🌦️",53:"🌦️",55:"🌧️",61:"🌧️",63:"🌧️",65:"🌧️",71:"🌨️",73:"❄️",75:"❄️",80:"🌦️",81:"🌧️",82:"⛈️",95:"⛈️",96:"⛈️",99:"⛈️"};
+const fmt=(n,d=0)=>Number(n).toFixed(d);
+function dayName(s){return new Date(s+"T12:00:00").toLocaleDateString("el-GR",{weekday:"short",day:"numeric",month:"numeric"})}
+async function load(){
+ const url=`https://api.open-meteo.com/v1/forecast?latitude=${LAT}&longitude=${LON}&current=temperature_2m,relative_humidity_2m,apparent_temperature,is_day,precipitation,weather_code,wind_speed_10m,wind_gusts_10m&hourly=temperature_2m,precipitation_probability,weather_code,wind_speed_10m&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,precipitation_sum,wind_speed_10m_max&timezone=Europe%2FAthens&forecast_days=7`;
+ const r=await fetch(url);if(!r.ok)throw Error("Δεν ήταν δυνατή η λήψη δεδομένων");const d=await r.json(),c=d.current;
+ document.getElementById("updated").textContent="Τελευταία ενημέρωση: "+new Date().toLocaleString("el-GR");
+ document.getElementById("condition").textContent=(icons[c.weather_code]||"🌡️")+" "+(weatherText[c.weather_code]||"Μεταβλητός καιρός");
+ document.getElementById("feels").textContent="Αίσθηση: "+fmt(c.apparent_temperature)+"°C";
+ document.getElementById("temp").textContent=fmt(c.temperature_2m,1)+"°C";
+ document.getElementById("humidity").textContent=fmt(c.relative_humidity_2m)+"%";
+ document.getElementById("wind").textContent=fmt(c.wind_speed_10m)+" km/h";
+ document.getElementById("gust").textContent="Ριπές: "+fmt(c.wind_gusts_10m)+" km/h";
+ const now=new Date(),idx=d.hourly.time.findIndex(t=>new Date(t)>=now);
+ document.getElementById("rain").textContent=(d.hourly.precipitation_probability[Math.max(0,idx)]??0)+"%";
+ const alerts=[];if(c.temperature_2m<=0)alerts.push("Προσοχή: θερμοκρασία κοντά ή κάτω από το μηδέν.");if(c.wind_gusts_10m>=60)alerts.push("Ισχυρές ριπές ανέμου.");if(c.weather_code>=95)alerts.push("Καταιγίδα σε εξέλιξη ή κοντά στην περιοχή.");if(c.weather_code>=71&&c.weather_code<=77)alerts.push("Ένδειξη χιονόπτωσης.");document.getElementById("alerts").textContent=alerts.length?alerts.join(" "):"Δεν εντοπίζεται αυτή τη στιγμή κάποια από τις βασικές συνθήκες προειδοποίησης.";
+ document.getElementById("days").innerHTML=d.daily.time.map((t,i)=>`<div class="card day"><div><b>${dayName(t)}</b></div><div class="icon">${icons[d.daily.weather_code[i]]||"🌡️"}</div><div>${weatherText[d.daily.weather_code[i]]||"Μεταβλητός"}</div><div><b>${fmt(d.daily.temperature_2m_max[i])}°</b> / ${fmt(d.daily.temperature_2m_min[i])}°</div><div class="small">Βροχή: ${d.daily.precipitation_probability_max[i]}%</div><div class="small}">Υετός: ${fmt(d.daily.precipitation_sum[i],1)} mm</div></div>`).join("");
+ document.getElementById("hours").innerHTML=d.hourly.time.slice(Math.max(0,idx),Math.max(0,idx)+18).map((t,j)=>{let i=Math.max(0,idx)+j;return `<tr><td>${new Date(t).toLocaleTimeString("el-GR",{hour:"2-digit",minute:"2-digit"})}</td><td>${icons[d.hourly.weather_code[i]]||"🌡️"} ${weatherText[d.hourly.weather_code[i]]||"—"}</td><td>${fmt(d.hourly.temperature_2m[i])}°C</td><td>${d.hourly.precipitation_probability[i]}%</td><td>${fmt(d.hourly.wind_speed_10m[i])} km/h</td></tr>`}).join("");
+}
+load().catch(e=>{document.getElementById("updated").textContent="Δεν ήταν δυνατή η φόρτωση της πρόγνωσης. Ελέγξτε τη σύνδεση στο διαδίκτυο.";document.getElementById("alerts").textContent=e.message;});
+</script>
+</body></html>
