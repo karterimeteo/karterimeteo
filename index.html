@@ -100,5 +100,35 @@ function render(d){forecast=d;const c=d.current,day=d.daily,h=d.hourly;const now
 async function load(){const btn=$('refreshBtn');btn.disabled=true;btn.textContent='Φόρτωση…';$('statusDot').style.background='#ffd078';try{const params=new URLSearchParams({latitude:LAT,longitude:LON,elevation:ELEVATION,current:'temperature_2m,relative_humidity_2m,apparent_temperature,precipitation,weather_code,wind_speed_10m,wind_direction_10m,wind_gusts_10m,pressure_msl,cloud_cover,dew_point_2m',hourly:'temperature_2m,relative_humidity_2m,precipitation_probability,precipitation,snowfall,snow_depth,weather_code,wind_speed_10m,wind_gusts_10m,freezing_level_height,visibility',daily:'weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,precipitation_sum,snowfall_sum,wind_speed_10m_max,wind_gusts_10m_max,sunrise,sunset,uv_index_max',timezone:'Europe/Athens',forecast_days:'7'});const response=await fetch('https://api.open-meteo.com/v1/forecast?'+params.toString());if(!response.ok)throw new Error('Η υπηρεσία πρόγνωσης δεν απάντησε σωστά (HTTP '+response.status+').');const data=await response.json();if(!data.current||!data.hourly||!data.daily)throw new Error('Τα δεδομένα πρόγνωσης δεν έχουν την αναμενόμενη μορφή.');render(data);}catch(e){setText('updated','Δεν ήταν δυνατή η ενημέρωση της πρόγνωσης.');$('alerts').className='notice bad';$('alerts').textContent=e.message+' Ελέγξτε τη σύνδεση και δοκιμάστε ξανά.';$('statusDot').style.background='#ff8b8b';}finally{btn.disabled=false;btn.textContent='↻ Ενημέρωση';}}
 $('refreshBtn').addEventListener('click',load);document.querySelectorAll('[data-hours]').forEach(btn=>btn.addEventListener('click',()=>{hourCount=Number(btn.dataset.hours);document.querySelectorAll('[data-hours]').forEach(b=>b.classList.toggle('active',b===btn));renderHours();}));load();
 </script>
+
+<div style="margin:24px auto 12px;max-width:1100px;padding:16px;border-top:1px solid #29415b;color:#b8c7d9;font-size:13px;line-height:1.7;">
+  <h3 style="color:#e5edf7;">Πηγές δεδομένων και όροι χρήσης</h3>
+
+  <p>
+    Τα προγνωστικά δεδομένα παρέχονται από
+    <a href="https://open-meteo.com/" target="_blank" rel="noopener noreferrer" style="color:#8ecbff;">Open-Meteo</a>
+    και διατίθενται σύμφωνα με την άδεια
+    <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener noreferrer" style="color:#8ecbff;">Creative Commons Attribution 4.0 (CC BY 4.0)</a>.
+    Τα δεδομένα ενδέχεται να έχουν υποστεί επεξεργασία για την παρουσίασή τους.
+  </p>
+
+  <p>
+    Το KarteriMeteo αποτελεί προσωπική, μη εμπορική ενημερωτική προσπάθεια
+    για τις καιρικές συνθήκες στο Καρτέρι Κορινθίας.
+  </p>
+
+  <p>
+    Οι προγνώσεις είναι ενδεικτικές και δεν εγγυώνται την απόλυτη ακρίβεια
+    των καιρικών συνθηκών. Δεν αποτελούν επίσημες μετεωρολογικές προειδοποιήσεις
+    ούτε υποκαθιστούν τις ανακοινώσεις της Εθνικής Μετεωρολογικής Υπηρεσίας
+    και της Πολιτικής Προστασίας.
+  </p>
+
+  <p>
+    Ο επισκέπτης χρησιμοποιεί τις πληροφορίες με δική του κρίση.
+    Για επικίνδυνα καιρικά φαινόμενα πρέπει να συμβουλεύεται τις επίσημες
+    ανακοινώσεις των αρμόδιων αρχών.
+  </p>
+</div>
 </body>
 </html>
